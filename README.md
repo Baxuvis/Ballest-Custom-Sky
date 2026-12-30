@@ -53,11 +53,8 @@ custom-sky\
    Ballest of Them All\Ballest\Binaries\Win64\plugins\custom-sky\
    ```
    It must contain `info.toml`, `main.as`, `models\`, `skies\` and `assets\`.
-4. Start the game. In the plugin log (`%LOCALAPPDATA%\Ballest\Saved\PluginManager\host.log`) you should see:
-   ```
-   [custom-sky] assets: mounted ...\custom-sky\assets\custom_sky_b0001-Windows.utoc (shaders: custom_sky_b0001)
-   [custom-sky] Custom Sky loaded (host 0.42.5-live), 1 sky(s)
-   ```
+4. Start the game. 
+
 5. Press **F8** (or click **custom sky** in the main menu / footer bar) to open the Custom Sky window.
 
 **Everyone you play with needs this `version.dll` (host 0.42.5-live) and the `custom-sky` folder.**
