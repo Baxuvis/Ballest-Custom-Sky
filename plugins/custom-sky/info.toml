@@ -1,0 +1,10 @@
+[meta]
+name = "Custom Sky"
+version = "0.1.0"
+author = "Baxuvis"
+description = "360-degree custom skyboxes: PNG/JPG panoramas on a runtime sky dome with the Sky:: host API. Press F8 to pick a sky or toggle it; list images in skies/list.txt."
+min_host = "0.42.5-live"
+
+[script]
+files = ["main.as"]
+assets = ["models/*.glb", "skies/*"]
