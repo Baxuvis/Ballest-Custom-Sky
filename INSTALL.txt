@@ -1,24 +1,13 @@
-﻿Custom Sky - install (Windows, Steam version of Ballest of Them All)
+﻿Custom Sky - install
 
-1. Close the game.
-2. Copy version.dll from this repo into:
-     Ballest of Them All\Ballest\Binaries\Win64\version.dll
-   (host 0.42.5-live with the Sky / ListFiles APIs; keep a backup of your old version.dll if you want to go back.)
-3. Copy the plugins\custom-sky folder into:
+1. Install/update the Ballest Plugin Manager (host 0.41.0+).
+2. Copy this folder to:
      Ballest of Them All\Ballest\Binaries\Win64\plugins\custom-sky\
-   It must contain info.toml, main.as, models\, skies\, cubemaps\ and assets\.
-4. Start the game and load a track. The Custom Sky window opens once; F8 or F9
-   (or the "custom sky" menu/footer button) opens or closes it.
-   Window: Prev Sky / Next Sky, Sky: On/Off, Size (100% to 900%, default 900%).
+   (It must contain info.toml, main.as, models\, skies\, cubemaps\ and the built assets\ container.)
+3. Start the game and load a track. The Custom Sky window opens once; F8 or F9 toggles it.
 
-Adding your own sky:
-  Dome: drop 360-degree equirectangular PNG/JPG images (2:1, e.g. 4096x2048) into
-    plugins\custom-sky\skies\
-  Cubemap: pack 6 faces (+X -X +Y -Y +Z -Z) into a 3x2 atlas PNG/JPG and put it in
-    plugins\custom-sky\cubemaps\  (see tools\make_cubemap_atlas.py and templates in source.zip)
+Adding skies:
+- Dome: drop 360° equirectangular PNG/JPG (2:1) into skies\
+- Cubemap: pack 6 faces into a 3x2 atlas and put it in cubemaps\ (see tools\make_cubemap_atlas.py)
 
-  Both are found automatically - no list file and no cooking needed. Restart/reload the plugin and press Next Sky.
-
-Everyone you play with needs this version.dll and the custom-sky folder.
-
-See README.md for details. source.zip contains the plugin/UE source and host API source/patch.
+No cooking needed for new images.

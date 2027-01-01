@@ -33,6 +33,8 @@ UI::Button@ prevButton = null;
 UI::Button@ nextButton = null;
 UI::Button@ toggleButton = null;
 UI::Button@ sizeButton = null;
+UI::TextInput@ sizeInput = null;
+UI::Button@ sizeApplyButton = null;
 UI::FooterButton@ menuButton = null;
 UI::FooterButton@ footerButton = null;
 
@@ -146,6 +148,18 @@ string SizeLabel()
     return "Size: " + int(sizePercent + 0.5) + "%";
 }
 
+bool ApplySizeInput()
+{
+    if (sizeInput is null) return false;
+    double v = parseFloat(sizeInput.text);
+    if (v < 100) v = 100;
+    if (v > 900) v = 900;
+    if (v == sizePercent) return false;
+    sizePercent = v;
+    sizeInput.text = "" + int(sizePercent + 0.5);
+    return true;
+}
+
 void ApplySky()
 {
     if (!enabled)
@@ -193,6 +207,7 @@ void RefreshUi()
     {
         shownSize = sizeText;
         sizeButton.label = sizeText;
+        if (sizeInput !is null && sizeInput.text == "") sizeInput.text = "" + int(sizePercent + 0.5);
     }
 }
 
@@ -253,7 +268,13 @@ void Main()
     @sizeButton = window.AddButton("Size: 900%");
     Secondary(sizeButton);
     sizeButton.SetSize(120, 26);
-    sizeButton.SetTooltip("Change the sky dome size (100% to 900%: 100, 125, 150, 200, 300, 500, 600, 700, 800, 900)");
+    sizeButton.SetTooltip("Cycle the sky dome size (100% to 900%)");
+    @sizeInput = window.AddTextInput(70, "900");
+    sizeInput.text = "" + int(sizePercent + 0.5);
+    @sizeApplyButton = window.AddButton("Set %");
+    Secondary(sizeApplyButton);
+    sizeApplyButton.SetSize(70, 26);
+    sizeApplyButton.SetTooltip("Set sky dome size percent (100-900)");
     window.NewRow();
 
     @statusText = window.AddText("", 13);
@@ -333,7 +354,12 @@ void Update(float dt)
             sizePercent = 800;
         else
             sizePercent = 900;
+        if (sizeInput !is null) sizeInput.text = "" + int(sizePercent + 0.5);
         changed = true;
+    }
+    if (sizeApplyButton.Clicked() || sizeInput.Submitted())
+    {
+        if (ApplySizeInput()) changed = true;
     }
     if (changed)
     {

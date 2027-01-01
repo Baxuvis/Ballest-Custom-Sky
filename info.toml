@@ -1,9 +1,9 @@
-[meta]
+﻿[meta]
 name = "Custom Sky"
 version = "0.1.1"
 author = "Baxuvis"
 description = "360-degree custom skyboxes: equirectangular PNG/JPG in skies/ and 3x2 cubemap atlases in cubemaps/ are found automatically and shown on a runtime sky dome. F8/F9 opens the window (Prev/Next sky, on/off, dome size 100-900%, default 900%)."
-min_host = "0.42.5-live"
+min_host = "0.41.0"
 
 [script]
 files = ["main.as"]
