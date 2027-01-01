@@ -1,27 +1,24 @@
-﻿Custom Sky 0.1.0 - install (Windows, Steam version of Ballest of Them All)
+﻿Custom Sky - install (Windows, Steam version of Ballest of Them All)
 
 1. Close the game.
-2. Copy version.dll from this folder into:
+2. Copy version.dll from this repo into:
      Ballest of Them All\Ballest\Binaries\Win64\version.dll
-   (replaces the plugin host with host 0.42.5-live, which includes the Sky:: API;
-   keep a copy of the old version.dll if you want to go back.)
-3. Copy the custom-sky folder into:
+   (host 0.42.5-live with the Sky / ListFiles APIs; keep a backup of your old version.dll if you want to go back.)
+3. Copy the plugins\custom-sky folder into:
      Ballest of Them All\Ballest\Binaries\Win64\plugins\custom-sky\
-   It must contain info.toml, main.as, models\, skies\ and assets\.
-4. Start the game. In the plugin log (%LOCALAPPDATA%\Ballest\Saved\PluginManager\host.log)
-   you should see:
-     [custom-sky] assets: mounted ...\custom-sky\assets\custom_sky_b0001-Windows.utoc (shaders: custom_sky_b0001)
-     [custom-sky] Custom Sky loaded (host 0.42.5-live), 1 sky(s)
-5. Load any track. Press F8 (or click "custom sky" in the main menu / footer bar) to open
-   the Custom Sky window: Prev Sky / Next Sky / Sky On-Off.
+   It must contain info.toml, main.as, models\, skies\, cubemaps\ and assets\.
+4. Start the game and load a track. The Custom Sky window opens once; F8 or F9
+   (or the "custom sky" menu/footer button) opens or closes it.
+   Window: Prev Sky / Next Sky, Sky: On/Off, Size (100% to 900%, default 900%).
 
 Adding your own sky:
-  Put 360-degree equirectangular PNG/JPG images (2:1, e.g. 4096x2048) in
-  plugins\custom-sky\skies\ and list their file names in skies\list.txt (one per line).
-  Restart the game, press F8 and click Next Sky. No cooking is needed for new images.
+  Dome: drop 360-degree equirectangular PNG/JPG images (2:1, e.g. 4096x2048) into
+    plugins\custom-sky\skies\
+  Cubemap: pack 6 faces (+X -X +Y -Y +Z -Z) into a 3x2 atlas PNG/JPG and put it in
+    plugins\custom-sky\cubemaps\  (see tools\make_cubemap_atlas.py and templates in source.zip)
 
-Everyone you play with needs this version.dll (host 0.42.5-live) and the custom-sky folder.
+  Both are found automatically - no list file and no cooking needed. Restart/reload the plugin and press Next Sky.
 
-See README.md for cooking the material (content\ + cook.ps1), the Sky:: API and troubleshooting.
-source\ holds the host fork source (with the Sky:: API), the host patch against official 0.40.6,
-and the plugin/UE content project sources.
+Everyone you play with needs this version.dll and the custom-sky folder.
+
+See README.md for details. source.zip contains the plugin/UE source and host API source/patch.

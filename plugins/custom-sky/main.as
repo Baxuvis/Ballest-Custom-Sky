@@ -1,18 +1,27 @@
 // Custom Sky - 360-degree custom skyboxes for Ballest.
-// Uses the host Sky:: API (host 0.42.5-live fork): a runtime UV sky dome with this plugin's cooked material
-// (assets/custom_sky_bNNNN-Windows.utoc, mounted by the plugin manager) and a PNG/JPG panorama loaded at runtime.
+// Uses the host Sky:: API: a runtime UV sky dome with this plugin's cooked materials (assets/custom_sky_bNNNN-Windows.utoc,
+// mounted by the plugin manager) and a PNG/JPG image loaded at runtime.
 //
-// Sky images: put PNG/JPG files (equirectangular 2:1) in the plugin's skies/ folder and list them in
-// skies/list.txt, one file name per line. No rebuild is needed for new images.
+// Images are found automatically (no list file):
+//   skies/    - equirectangular 2:1 panorama images (dome)
+//   cubemaps/ - 3x2 cubemap atlas images (+X -X +Y / -Y +Z -Z), made with tools/make_cubemap_atlas.py
+// No rebuild is needed when adding or changing images.
 
 const string FONT = "CocogoosePro";
+const string MAT_PANORAMA = "/Game/Mods/custom_sky/M_Sky_Panorama.M_Sky_Panorama";
+const string MAT_CUBEMAP = "/Game/Mods/custom_sky/M_Sky_Cubemap.M_Sky_Cubemap";
 
-array<string> skies;
+array<string> skyNames;
+array<string> skyFolders;
+array<string> skyMaterials;
 int current = 0;
 bool enabled = true;
 string folder = "";
 string savedName = "";
 string shownToggle = "";
+string shownSize = "";
+double sizePercent = 900;
+bool autoShown = false;
 
 UI::Window@ window = null;
 UI::Text@ titleText = null;
@@ -23,10 +32,11 @@ UI::Button@ closeButton = null;
 UI::Button@ prevButton = null;
 UI::Button@ nextButton = null;
 UI::Button@ toggleButton = null;
+UI::Button@ sizeButton = null;
 UI::FooterButton@ menuButton = null;
 UI::FooterButton@ footerButton = null;
 
-// Dome radius in cm (150 m: 300 m wide). Turn the panorama to your liking.
+// Dome radius in cm at 100% size (150 m: 300 m wide).
 const double SKY_RADIUS = 15000;
 const double SKY_EXPOSURE = 1.0;
 
@@ -54,45 +64,86 @@ void Secondary(UI::Button@ button)
     button.SetCornerRadius(5);
 }
 
-string Trim(const string &in s)
+bool EndsWithCI(const string &in s, const string &in tail)
 {
-    int a = 0;
-    int b = int(s.length());
-    while (a < b && (s[a] == 32 || s[a] == 9 || s[a] == 13 || s[a] == 10))
-        a++;
-    while (b > a && (s[b - 1] == 32 || s[b - 1] == 9 || s[b - 1] == 13 || s[b - 1] == 10))
-        b--;
-    return s.substr(a, b - a);
+    if (s.length() < tail.length())
+        return false;
+    uint off = s.length() - tail.length();
+    for (uint i = 0; i < tail.length(); i++)
+    {
+        uint a = s[off + i];
+        uint b = tail[i];
+        if (a >= 65 && a <= 90)
+            a += 32;
+        if (b >= 65 && b <= 90)
+            b += 32;
+        if (a != b)
+            return false;
+    }
+    return true;
+}
+
+bool IsImage(const string &in name)
+{
+    return EndsWithCI(name, ".png") || EndsWithCI(name, ".jpg") || EndsWithCI(name, ".jpeg");
+}
+
+void AddImages(const string &in dir, const string &in material)
+{
+    array<string>@ files = Plugins::ListFiles(dir);
+    for (uint i = 0; i < files.length(); i++)
+    {
+        if (IsImage(files[i]))
+        {
+            skyNames.insertLast(files[i]);
+            skyFolders.insertLast(dir);
+            skyMaterials.insertLast(material);
+        }
+    }
 }
 
 void LoadList()
 {
-    skies.resize(0);
-    string txt = Plugins::ReadFile("skies/list.txt");
-    if (txt != "")
+    skyNames.resize(0);
+    skyFolders.resize(0);
+    skyMaterials.resize(0);
+    AddImages("skies", MAT_PANORAMA);
+    AddImages("cubemaps", MAT_CUBEMAP);
+    if (skyNames.length() == 0)
     {
-        array<string>@ lines = txt.split("\n");
-        for (uint i = 0; i < lines.length(); i++)
-        {
-            string s = Trim(lines[i]);
-            if (s == "" || s.substr(0, 1) == "#")
-                continue;
-            skies.insertLast(s);
-        }
+        skyNames.insertLast("test.png");
+        skyFolders.insertLast("skies");
+        skyMaterials.insertLast(MAT_PANORAMA);
     }
-    if (skies.length() == 0)
-        skies.insertLast("test.png");
+}
+
+string CurrentKey()
+{
+    if (skyNames.length() == 0) return "skies/test.png";
+    if (current < 0) current = 0;
+    if (current >= int(skyNames.length())) current = 0;
+    return skyFolders[current] + "/" + skyNames[current];
 }
 
 string CurrentName()
 {
-    if (skies.length() == 0)
-        return "test.png";
-    if (current < 0)
-        current = 0;
-    if (current >= int(skies.length()))
-        current = 0;
-    return skies[current];
+    if (skyNames.length() == 0) return "test.png";
+    if (current < 0) current = 0;
+    if (current >= int(skyNames.length())) current = 0;
+    return skyNames[current];
+}
+
+string CurrentKind()
+{
+    if (skyFolders.length() == 0) return "dome";
+    if (current < 0) current = 0;
+    if (current >= int(skyFolders.length())) current = 0;
+    return skyFolders[current] == "cubemaps" ? "cubemap" : "dome";
+}
+
+string SizeLabel()
+{
+    return "Size: " + int(sizePercent + 0.5) + "%";
 }
 
 void ApplySky()
@@ -103,26 +154,28 @@ void ApplySky()
         Log::Info("Custom Sky: off");
         return;
     }
-    string image = folder + "skies/" + CurrentName();
+    string image = folder + CurrentKey();
     string mesh = folder + "models/sky_dome.glb";
-    if (!Sky::SetPanorama(image, mesh))
+    string material = skyMaterials[current < int(skyMaterials.length()) ? current : 0];
+    if (!Sky::SetPanorama(image, mesh, material))
     {
-        Log::Warn("Custom Sky: could not load skies/" + CurrentName());
+        Log::Warn("Custom Sky: could not load " + CurrentKey());
         return;
     }
-    Sky::SetRadius(SKY_RADIUS);
+    Sky::SetRadius(SKY_RADIUS * sizePercent / 100.0);
     Sky::SetExposure(SKY_EXPOSURE);
-    Log::Info("Custom Sky: applied " + CurrentName());
+    Log::Info("Custom Sky: applied " + CurrentKey() + " (" + CurrentKind() + ") at " + int(sizePercent + 0.5) + "%");
 }
 
 void RefreshUi()
 {
     string name = CurrentName();
-    string line = "Sky " + (current + 1) + "/" + int(skies.length()) + ":  " + name;
+    string kind = CurrentKind();
+    string line = "Sky " + (current + 1) + "/" + int(skyNames.length()) + ":  " + name + "  [" + kind + "]";
     if (skyText.text != line)
         skyText.text = line;
 
-    string state = "State:  " + (enabled ? "On" : "Off");
+    string state = "State:  " + (enabled ? "On" : "Off") + "     Dome size: " + int(sizePercent + 0.5) + "%";
     if (statusText.text != state)
         statusText.text = state;
 
@@ -134,6 +187,19 @@ void RefreshUi()
         if (enabled) Highlight(toggleButton);
         else Secondary(toggleButton);
     }
+
+    string sizeText = SizeLabel();
+    if (shownSize != sizeText)
+    {
+        shownSize = sizeText;
+        sizeButton.label = sizeText;
+    }
+}
+
+void ToggleWindow()
+{
+    window.visible = !window.visible;
+    Log::Info("Custom Sky: window " + (window.visible ? "opened" : "closed"));
 }
 
 void Main()
@@ -142,12 +208,15 @@ void Main()
     LoadList();
     savedName = Storage::Get("sky", "");
     current = 0;
-    for (uint i = 0; i < skies.length(); i++)
+    for (uint i = 0; i < skyNames.length(); i++)
     {
-        if (skies[i] == savedName)
+        string key = skyFolders[i] + "/" + skyNames[i];
+        if (key == savedName || (savedName.findFirst("/") < 0 && skyNames[i] == savedName && skyFolders[i] == "skies"))
             current = int(i);
     }
     enabled = Storage::Get("enabled", "true") != "false";
+    double savedSize = parseFloat(Storage::Get("size", "900"));
+    sizePercent = (savedSize >= 100 && savedSize <= 900) ? savedSize : 900;
 
     @window = UI::CreateWindow();
     StylePanel(window, 0.5f, 0.30f);
@@ -181,10 +250,16 @@ void Main()
     toggleButton.SetSize(100, 26);
     window.NewRow();
 
-    @statusText = window.AddText("State:  On", 13);
+    @sizeButton = window.AddButton("Size: 900%");
+    Secondary(sizeButton);
+    sizeButton.SetSize(120, 26);
+    sizeButton.SetTooltip("Change the sky dome size (100% to 900%: 100, 125, 150, 200, 300, 500, 600, 700, 800, 900)");
     window.NewRow();
 
-    @helpText = window.AddText("Put 360-degree PNG/JPG skies (2:1) in the plugin's skies/ folder and list them in skies/list.txt. F8 opens or closes this window.", 12);
+    @statusText = window.AddText("", 13);
+    window.NewRow();
+
+    @helpText = window.AddText("Drop equirectangular (2:1) PNG/JPG in skies/ (dome) or 3x2 cubemap atlases in cubemaps/. Both are found automatically. F8 or F9 opens or closes this window.", 12);
     helpText.SetWidth(430);
     helpText.SetWrap(true);
     helpText.SetColor(0.65f, 0.70f, 0.76f, 1.0f);
@@ -196,15 +271,24 @@ void Main()
     RefreshUi();
     if (enabled)
         ApplySky();
-    Log::Info("Custom Sky loaded (host " + Host::Version() + "), " + skies.length() + " sky(s)");
+    Log::Info("Custom Sky loaded (host " + Host::Version() + "), " + skyNames.length() + " sky(s)");
 }
 
 void Update(float dt)
 {
-    if (menuButton.Clicked() || footerButton.Clicked() || Input::Pressed(Input::F8))
-        window.visible = !window.visible;
+    if (Race::OnTrack() && !autoShown)
+    {
+        autoShown = true;
+        window.visible = true;
+        Log::Info("Custom Sky: window opened on track");
+    }
+    if (menuButton.Clicked() || footerButton.Clicked() || Input::Pressed(Input::F8) || Input::Pressed(Input::F9))
+        ToggleWindow();
     if (closeButton.Clicked() && window.visible)
+    {
         window.visible = false;
+        Log::Info("Custom Sky: window closed");
+    }
     if (!window.visible)
     {
         UI::SetCursorVisible(false);
@@ -217,20 +301,45 @@ void Update(float dt)
         enabled = !enabled;
         changed = true;
     }
-    if (skies.length() > 1 && prevButton.Clicked())
+    if (skyNames.length() > 1 && prevButton.Clicked())
     {
-        current = (current + int(skies.length()) - 1) % int(skies.length());
+        current = (current + int(skyNames.length()) - 1) % int(skyNames.length());
         changed = true;
     }
-    if (skies.length() > 1 && nextButton.Clicked())
+    if (skyNames.length() > 1 && nextButton.Clicked())
     {
-        current = (current + 1) % int(skies.length());
+        current = (current + 1) % int(skyNames.length());
+        changed = true;
+    }
+    if (sizeButton.Clicked())
+    {
+        if (sizePercent >= 900)
+            sizePercent = 100;
+        else if (sizePercent < 125)
+            sizePercent = 125;
+        else if (sizePercent < 150)
+            sizePercent = 150;
+        else if (sizePercent < 200)
+            sizePercent = 200;
+        else if (sizePercent < 300)
+            sizePercent = 300;
+        else if (sizePercent < 500)
+            sizePercent = 500;
+        else if (sizePercent < 600)
+            sizePercent = 600;
+        else if (sizePercent < 700)
+            sizePercent = 700;
+        else if (sizePercent < 800)
+            sizePercent = 800;
+        else
+            sizePercent = 900;
         changed = true;
     }
     if (changed)
     {
-        Storage::Set("sky", CurrentName());
+        Storage::Set("sky", CurrentKey());
         Storage::Set("enabled", enabled ? "true" : "false");
+        Storage::Set("size", "" + int(sizePercent + 0.5));
         ApplySky();
     }
     RefreshUi();
