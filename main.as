@@ -1,4 +1,4 @@
-// Custom Sky - 360-degree custom skyboxes for Ballest.
+﻿// Custom Sky - 360-degree custom skyboxes for Ballest.
 // Uses the host Sky:: API: a runtime UV sky dome with this plugin's cooked materials (assets/custom_sky_bNNNN-Windows.utoc,
 // mounted by the plugin manager) and a PNG/JPG image loaded at runtime.
 //
@@ -151,12 +151,12 @@ string SizeLabel()
 bool ApplySizeInput()
 {
     if (sizeInput is null) return false;
-    double v = parseFloat(sizeInput.text);
+    double v = parseFloat(sizeInput.typed);
     if (v < 100) v = 100;
     if (v > 900) v = 900;
     if (v == sizePercent) return false;
     sizePercent = v;
-    sizeInput.text = "" + int(sizePercent + 0.5);
+    sizeInput.value = "" + int(sizePercent + 0.5);
     return true;
 }
 
@@ -207,7 +207,7 @@ void RefreshUi()
     {
         shownSize = sizeText;
         sizeButton.label = sizeText;
-        if (sizeInput !is null && sizeInput.text == "") sizeInput.text = "" + int(sizePercent + 0.5);
+        if (sizeInput !is null && sizeInput.typed == "") sizeInput.value = "" + int(sizePercent + 0.5);
     }
 }
 
@@ -270,7 +270,7 @@ void Main()
     sizeButton.SetSize(120, 26);
     sizeButton.SetTooltip("Cycle the sky dome size (100% to 900%)");
     @sizeInput = window.AddTextInput(70, "900");
-    sizeInput.text = "" + int(sizePercent + 0.5);
+    sizeInput.value = "" + int(sizePercent + 0.5);
     @sizeApplyButton = window.AddButton("Set %");
     Secondary(sizeApplyButton);
     sizeApplyButton.SetSize(70, 26);
@@ -354,7 +354,7 @@ void Update(float dt)
             sizePercent = 800;
         else
             sizePercent = 900;
-        if (sizeInput !is null) sizeInput.text = "" + int(sizePercent + 0.5);
+        if (sizeInput !is null) sizeInput.value = "" + int(sizePercent + 0.5);
         changed = true;
     }
     if (sizeApplyButton.Clicked() || sizeInput.Submitted())
